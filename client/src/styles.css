@@ -1002,6 +1002,14 @@ img.avatar { object-fit: cover; padding: 0; }
 
 /* Map with pins and the car preview card on top of it (SR-09.6) */
 .map-wrap { position: relative; }
+/* Leaflet stacks its layers up to z-index 1000: keep them inside the map, under the preview and the page header */
+.map-wrap .map-box { isolation: isolate; font-family: inherit; }
+.price-pin { width: max-content; }
+.price-pin span { display: block; transform: translate(-50%, -100%); padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(11, 31, 75, .3); background: #fff; color: var(--navy); font-size: 13px; font-weight: 700; white-space: nowrap; direction: rtl; }
+.price-pin.on span { background: var(--navy); border-color: var(--navy); color: #fff; }
+.price-pin:focus-visible { outline: none; }
+.price-pin:focus-visible span { outline: 3px solid var(--electric); outline-offset: 2px; }
+.me-pin { border-radius: 50%; background: var(--electric); border: 3px solid #fff; box-shadow: 0 2px 10px rgba(47, 107, 255, .6); }
 .map-preview { position: absolute; inset-inline: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: #fff; border-radius: 16px; box-shadow: 0 8px 30px rgba(11, 31, 75, .18); max-height: 62%; overflow: auto; }
 .map-preview .map-car { background: #fff; }
 .map-preview .map-car b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

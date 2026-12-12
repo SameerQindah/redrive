@@ -30,7 +30,7 @@ Copy `server/.env.example` to `server/.env`:
 - `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` — SMS through Twilio instead. With neither, SMS are printed in the console
 
 `client/.env`:
-- `VITE_GOOGLE_MAPS_KEY` — Google Maps JavaScript API key
+- The map uses OpenStreetMap through Leaflet and needs no key
 - `VITE_STRIPE_PUBLISHABLE_KEY` — Stripe test publishable key (`pk_test_...`)
 
 Payments: with Stripe the renter is charged when sending the request; refunds go through the Stripe Refund API. Payouts to companies are recorded in the platform (Stripe Connect is not available to merchants in Palestine).

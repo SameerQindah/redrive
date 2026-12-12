@@ -33,7 +33,7 @@ export default function LocationField({ label, hint, value, onChange, presets = 
         {presets.filter((p) => p.value?.lat != null && p.value?.lng != null).map((p) => (
           <button type="button" key={p.label} className="btn secondary sm" onClick={() => onChange({ lat: String(p.value.lat), lng: String(p.value.lng) })}><Icon name={p.icon || 'building'} size={18} />{p.label}</button>
         ))}
-        {has && <a className="btn ghost sm" href={`https://www.google.com/maps?q=${lat},${lng}`} target="_blank" rel="noreferrer"><Icon name="map" size={18} />شوفه على الخريطة</a>}
+        {has && <a className="btn ghost sm" href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`} target="_blank" rel="noreferrer"><Icon name="map" size={18} />شوفه على الخريطة</a>}
         {has && <button type="button" className="btn ghost sm" onClick={() => onChange({ lat: '', lng: '' })}>امسح الموقع</button>}
       </div>
       {error && <span className="error" role="alert">{error}</span>}

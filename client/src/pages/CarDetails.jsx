@@ -175,7 +175,7 @@ export default function CarDetails() {
                 <li><Icon name="clock" size={18} /><span>الاستلام والتسليم بالساعة اللي بتختارها، ضمن ساعات دوام الفرع.</span></li>
               </ul>
               {car.pickupLocation?.lat != null && (
-                <MapView cars={[car]} label="مكان الاستلام على الخريطة" fallback="العنوان مكتوب فوق، والخريطة بتظهر لما ينضاف مفتاح Google Maps." />
+                <MapView cars={[car]} label="مكان الاستلام على الخريطة" showHidden={false} />
               )}
               <h3>ساعات دوام الفرع</h3>
               <OpeningHours company={car.company} />

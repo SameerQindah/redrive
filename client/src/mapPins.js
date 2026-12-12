@@ -1,4 +1,4 @@
-// Map helpers for the nearby-cars map (SR-09). Pure functions, no Google Maps here.
+// Map helpers for the nearby-cars map (SR-09). Pure functions, no map library here.
 
 // Great-circle distance in km.
 export function kmBetween(a, b) {
