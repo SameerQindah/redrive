@@ -89,8 +89,10 @@ await Payment.syncIndexes().catch((err) => console.error('[db] payment indexes:'
 // Codes moved from one TTL on expiresAt to a purge time that keeps the hourly send history.
 await VerificationCode.syncIndexes().catch((err) => console.error('[db] code indexes:', err.message));
 if (inMemory) {
-  const { seed } = await import('./seed.js');
+  const { seed, TEST_PASSWORD } = await import('./seed.js');
+  const { seedCompanies } = await import('./seedCompanies.js');
   await seed();
+  await seedCompanies(TEST_PASSWORD);
 }
 // Cars got a GeoJSON point (near-me search) and a unique normalized plate; fill them on older cars first.
 await Car.backfillDerived().catch((err) => console.error('[db] car backfill:', err.message));

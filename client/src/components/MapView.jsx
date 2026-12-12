@@ -19,7 +19,7 @@ function pinIcon(text, on) {
 // Interactive map of the cars around `center` (SR-09), on OpenStreetMap: one pin per pick-up location, the
 // user's own location, and the search radius. Moving the map calls onMove with the new centre, so the page
 // searches there; `recenterKey` changes when the page itself moves the area (city picked, location found).
-export default function MapView({ cars, center, user, radiusKm = 20, recenterKey, selectedKey, onSelect, onMove, label = 'خريطة السيارات', showHidden = true, children }) {
+export default function MapView({ cars, center, user, radiusKm = 20, recenterKey, zoom = AREA_ZOOM, selectedKey, onSelect, onMove, label = 'خريطة السيارات', showHidden = true, children }) {
   const box = useRef(null);
   const markers = useRef(new Map());
   const latest = useRef({});
@@ -53,7 +53,7 @@ export default function MapView({ cars, center, user, radiusKm = 20, recenterKey
 
   // The page moved the area: centre the map there.
   useEffect(() => {
-    if (map && center) map.setView(center, AREA_ZOOM, { animate: false });
+    if (map && center) map.setView(center, zoom, { animate: false });
   }, [map, recenterKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Pins follow the results (search, filters, map moves) without moving the map.
@@ -85,7 +85,8 @@ export default function MapView({ cars, center, user, radiusKm = 20, recenterKey
   // The user's own location (SR-09.1) and the search radius around the area.
   useEffect(() => {
     if (!map || !user) return undefined;
-    const me = L.marker(user, { icon: L.divIcon({ className: 'me-pin', iconSize: [20, 20] }), title: 'موقعك', alt: 'موقعك', keyboard: false, zIndexOffset: 20000 }).addTo(map);
+    const me = L.marker(user, { icon: L.divIcon({ className: 'me-pin', iconSize: [20, 20] }), alt: 'موقعك', keyboard: false, zIndexOffset: 20000 })
+      .bindTooltip('إنت هون', { permanent: true, opacity: 1, direction: 'bottom', offset: [0, 10], className: 'me-tip' }).addTo(map);
     return () => { me.remove(); };
   }, [map, user?.lat, user?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {

@@ -12,6 +12,18 @@ const FILTER_KEYS = ['minPrice', 'maxPrice', 'transmission', 'fuel', 'brand', 'm
 // "2026-12-10" + "10:00" (Palestine time on the renter's device) -> ISO for the API; a date alone stays a date.
 const moment = (day, time) => (day && time ? new Date(`${day}T${time}`).toISOString() : day);
 
+// The device's current position, or an error that says what the user can do.
+const findMe = () => new Promise((resolve, reject) => {
+  if (!navigator.geolocation) { reject(new Error('المتصفح ما بيدعم تحديد الموقع.')); return; }
+  navigator.geolocation.getCurrentPosition(
+    (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+    (e) => reject(new Error(e.code === 1
+      ? 'الموقع مسكّر للمتصفح. اسمح بالموقع من إعدادات المتصفح لهالصفحة، وبعدها اكبس "موقعي" مرة ثانية.'
+      : 'ما قدرنا نحدّد موقعك هلأ. تأكد إنه الموقع مفعّل على جهازك، وجرّب مرة ثانية.')),
+    { timeout: 10000, maximumAge: 60000, enableHighAccuracy: true },
+  );
+});
+
 export default function Search() {
   const [params, setParams] = useSearchParams();
   const get = (k) => params.get(k) || '';
@@ -28,14 +40,19 @@ export default function Search() {
   // Location permission (SR-09.1), asked for "near me" and for the map.
   useEffect(() => {
     if (!(near || mapMode) || pos) return;
-    const fallback = () => setPos(CITY_CENTERS.ramallah);
-    if (!navigator.geolocation) { queueMicrotask(fallback); return; }
-    navigator.geolocation.getCurrentPosition(
-      (p) => { const here = { lat: p.coords.latitude, lng: p.coords.longitude }; setMe(here); setPos(here); },
-      fallback,
-      { timeout: 10000 },
-    );
+    findMe().then((here) => { setMe(here); setPos(here); }, () => setPos(CITY_CENTERS.ramallah));
   }, [near, mapMode, pos]);
+
+  // The "my location" button on the map: shows where the user is and searches there.
+  const [locating, setLocating] = useState(false);
+  const [locateError, setLocateError] = useState('');
+  const locate = () => {
+    setLocating(true); setLocateError('');
+    findMe().then((here) => {
+      setMe(here); setPos(here);
+      setParams((old) => { const p = new URLSearchParams(old); p.set('near', '1'); p.delete('city'); return p; }, { replace: true });
+    }, (err) => setLocateError(err.message)).finally(() => setLocating(false));
+  };
 
   // The map searches around the chosen city, otherwise around the user (SR-09.2); moving the map moves it (SR-09.4).
   const cityKey = near ? '' : get('city');
@@ -170,11 +187,18 @@ export default function Search() {
             <ErrorBox error={error} />
             {mapMode && (
               <>
-                <span className="muted small">
-                  بنعرض السيارات اللي ضمن {policies.nearbyKm || 20} كم من {CITY_CENTERS[cityKey] ? CITIES[cityKey] : me ? 'موقعك' : 'رام الله (ما وصلنا لموقعك)'}. حرّك الخريطة عشان تدوّر بمنطقة ثانية.
-                </span>
+                <div className="map-top">
+                  <span className="muted small">
+                    بنعرض السيارات اللي ضمن {policies.nearbyKm || 20} كم من {CITY_CENTERS[cityKey] ? CITIES[cityKey] : me ? 'موقعك' : 'رام الله (ما وصلنا لموقعك)'}. حرّك الخريطة عشان تدوّر بمنطقة ثانية.
+                  </span>
+                  <button type="button" className="btn secondary sm" onClick={locate} disabled={locating}>
+                    <Icon name="pin" size={16} />{locating ? 'عم ندوّر على موقعك…' : 'موقعي'}
+                  </button>
+                </div>
+                {locateError && <span className="small" role="alert" style={{ color: 'var(--red)' }}>{locateError}</span>}
                 <MapView
                   cars={cars} center={area} user={me} radiusKm={policies.nearbyKm || 20} recenterKey={recenter}
+                  zoom={CITY_CENTERS[cityKey] ? 13 : 12}
                   selectedKey={pin?.key} onSelect={setSelected} onMove={setArea}
                 >
                   {pin && (

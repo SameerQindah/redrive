@@ -6,6 +6,7 @@ import Car, { normalizePlate } from './models/Car.js';
 import Rental from './models/Rental.js';
 import Payment from './models/Payment.js';
 import Review from './models/Review.js';
+import { seedCompanies } from './seedCompanies.js';
 
 // Development test accounts (password for all: Test1234!)
 export const TEST_PASSWORD = 'Test1234!';
@@ -119,10 +120,11 @@ export async function seed() {
   console.log(`[seed] Test data created (password for all accounts: ${TEST_PASSWORD})`);
 }
 
-// `npm run seed` against MONGO_URI
+// `npm run seed` against MONGO_URI: the test data on an empty database, then the demo companies that are missing.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { config } = await import('./config.js');
   await mongoose.connect(config.mongoUri);
   await seed();
+  await seedCompanies(TEST_PASSWORD);
   await mongoose.disconnect();
 }
