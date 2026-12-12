@@ -30,6 +30,8 @@ import { backfillSeedPhotos } from './seed.js';
 import reportRoutes from './routes/reports.js';
 
 const app = express();
+// Render puts a proxy in front of the server: take the visitor's address from its header (used by the chat limit).
+if (process.env.RENDER) app.set('trust proxy', true);
 app.use(cors({ origin: config.clientUrl }));
 app.use(express.json({ limit: '1mb' }));
 app.use('/uploads', express.static(uploadDir));

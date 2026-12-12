@@ -2,6 +2,7 @@ import { Router } from 'express';
 import ChatMessage from '../models/ChatMessage.js';
 import { optionalAuth } from '../middleware/auth.js';
 import { wrap, httpError } from '../middleware/error.js';
+import { rateLimit } from '../middleware/rateLimit.js';
 import { rules } from '../config.js';
 import { searchCars } from './cars.js';
 import { askAssistant } from '../services/assistant.js';
@@ -45,7 +46,9 @@ async function builtInReply(text, userId) {
   };
 }
 
-router.post('/', optionalAuth, wrap(async (req, res) => {
+const chatLimit = rateLimit({ max: rules.chatPerMinute, windowMs: 60000, message: (s) => `بعتت رسائل كثير بسرعة. استنى ${s} ثانية وجرّب كمان مرة.` });
+
+router.post('/', optionalAuth, chatLimit, wrap(async (req, res) => {
   const text = String(req.body.text || '').trim().slice(0, 500);
   if (!text) throw httpError(400, 'اكتب رسالتك');
   const sessionId = String(req.body.sessionId || '').slice(0, 64);

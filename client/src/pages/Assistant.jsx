@@ -61,6 +61,7 @@ export default function Assistant() {
             <input className="input" placeholder="اكتب رسالتك…" value={text} onChange={(e) => setText(e.target.value)} aria-label="رسالتك" />
             <button type="submit" className="btn" disabled={busy || !text.trim()}><Icon name="chat" size={18} />أرسل</button>
           </form>
+          <span className="muted small">المساعد ذكاء اصطناعي وممكن يغلط. لا تكتب معلومات شخصية زي رقم الهوية أو البطاقة.</span>
         </div>
       </div>
     </main>

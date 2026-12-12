@@ -52,6 +52,7 @@ export const rules = {
   // 7 to 14 days (both included) 25%; 2 to 7 days (2 included) 50%; less than 48 hours 75%.
   // The first tier needs more than `days` days, the others at least `days` days.
   cancelFeeTiers: [{ days: 14, rate: 0.10 }, { days: 7, rate: 0.25 }, { days: 2, rate: 0.50 }, { days: 0, rate: 0.75 }],
+  chatPerMinute: 10, // assistant messages per visitor, so one person can't use up the free AI quota
   checkoutLockMinutes: 30, // a car is held for one renter while they pay
   autoCompleteHours: 24, // an active rental completes on its own this long after the return time
   pickupReminderHours: 2,
