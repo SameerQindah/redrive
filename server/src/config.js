@@ -19,7 +19,8 @@ export const config = {
   // In development, OTP codes are returned in API responses so the flow can be tested without SMS/email providers.
   showDevCodes: process.env.SHOW_DEV_CODES !== 'false',
   stripeSecretKey: process.env.STRIPE_SECRET_KEY || '',
-  // SMS: EasySendSMS when EASYSENDSMS_API_KEY is set (free trial, reaches Jawwal and Ooredoo), else Twilio,
+  // Phone codes: Twilio Verify when TWILIO_VERIFY_SID is set (40 free checks in a 30-day trial, verified numbers only).
+  // Other SMS, and codes Verify could not send: EasySendSMS when EASYSENDSMS_API_KEY is set (free trial, reaches Jawwal and Ooredoo), else Twilio,
   // else the message is printed in the console.
   easySendSms: {
     apiKey: process.env.EASYSENDSMS_API_KEY,
@@ -30,6 +31,8 @@ export const config = {
     sid: process.env.TWILIO_ACCOUNT_SID,
     token: process.env.TWILIO_AUTH_TOKEN,
     from: process.env.TWILIO_FROM,
+    verifySid: process.env.TWILIO_VERIFY_SID,
+    verifyUrl: process.env.TWILIO_VERIFY_URL || 'https://verify.twilio.com', // changed by tests only
   },
   smtp: {
     host: process.env.SMTP_HOST,

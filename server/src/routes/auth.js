@@ -9,6 +9,7 @@ import { privateRef } from '../services/files.js';
 import { ibanError, normalizeIban } from '../services/iban.js';
 import { wrap, httpError } from '../middleware/error.js';
 import { sendEmail, sendSms, notifyAdmins } from '../services/notify.js';
+import { startPhoneCheck, phoneCodeIsRight } from '../services/phoneVerify.js';
 import { config, rules } from '../config.js';
 import { parseHours } from '../services/hours.js';
 import { birthDateError } from '../services/age.js';
@@ -31,12 +32,15 @@ async function issueCode(user, channel, { limit = true, to } = {}) {
     if (wait > 0) throw httpError(429, `استنى ${wait} ثانية قبل ما تطلب كود جديد`);
     if (recent.length >= rules.maxCodesPerHour) throw httpError(429, 'طلبت أكواد كثير. جرّب كمان ساعة');
   }
+  const phone = { phone: user.phone, new_phone: to }[channel];
+  const byTwilio = Boolean(phone) && await startPhoneCheck(phone);
   const code = String(crypto.randomInt(100000, 1000000));
   const minutes = codeMinutes(channel);
   await VerificationCode.findOneAndUpdate(
     { user: user._id, channel },
     {
-      codeHash: await bcrypt.hash(code, 8),
+      codeHash: byTwilio ? null : await bcrypt.hash(code, 8),
+      byTwilio,
       expiresAt: new Date(now + minutes * 60000),
       sends: [...recent, new Date(now)],
       purgeAt: new Date(now + HOUR),
@@ -44,6 +48,7 @@ async function issueCode(user, channel, { limit = true, to } = {}) {
     },
     { upsert: true },
   );
+  if (byTwilio) return undefined;
   if (channel === 'new_phone') await sendSms(to, `كود تأكيد رقم جوالك الجديد على Redrive: ${code} (صالح ${minutes} دقايق)`);
   else if (channel === 'new_email') await sendEmail(to, 'تأكيد إيميلك الجديد على Redrive', `الكود: ${code} (صالح ${minutes} دقيقة)`);
   else if (channel === 'phone') await sendSms(user.phone, `كود التحقق من Redrive: ${code} (صالح ${minutes} دقايق)`);
@@ -54,11 +59,13 @@ async function issueCode(user, channel, { limit = true, to } = {}) {
 // A code works once: it is cleared on success, and the send history stays for the hourly limit.
 async function checkCode(user, channel, code) {
   const vc = await VerificationCode.findOne({ user: user._id, channel });
-  if (!vc?.codeHash || vc.expiresAt < new Date() || !(await bcrypt.compare(String(code || ''), vc.codeHash))) {
-    throw httpError(400, 'الكود غلط أو انتهت صلاحيته');
-  }
+  const live = (vc?.codeHash || vc?.byTwilio) && vc.expiresAt > new Date();
+  const typed = String(code || '').trim();
+  const right = live && (vc.byTwilio ? await phoneCodeIsRight(vc.target || user.phone, typed) : await bcrypt.compare(typed, vc.codeHash));
+  if (!right) throw httpError(400, 'الكود غلط أو انتهت صلاحيته');
   const { target } = vc;
   vc.codeHash = undefined;
+  vc.byTwilio = undefined;
   vc.expiresAt = undefined;
   vc.target = undefined;
   await vc.save();

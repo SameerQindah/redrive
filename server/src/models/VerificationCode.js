@@ -7,6 +7,7 @@ const verificationCodeSchema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   channel: { type: String, enum: ['phone', 'email', 'reset', 'new_email', 'new_phone'], required: true },
   codeHash: String,
+  byTwilio: Boolean, // Twilio Verify holds the code, so there is no codeHash
   target: String,
   expiresAt: Date,
   sends: [Date],
