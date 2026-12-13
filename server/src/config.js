@@ -38,8 +38,8 @@ export const config = {
     host: process.env.SMTP_HOST,
     port: Number(process.env.SMTP_PORT || 587),
     user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-    from: process.env.SMTP_FROM || 'Redrive <no-reply@redrive.ps>',
+    pass: (process.env.SMTP_PASS || '').replace(/\s/g, ''), // Google shows app passwords in groups with spaces
+    from: process.env.SMTP_FROM || `Redrive <${process.env.SMTP_USER || 'no-reply@redrive.ps'}>`,
   },
 };
 

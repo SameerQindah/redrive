@@ -21,7 +21,7 @@ Without `MONGO_URI` the API starts an in-memory MongoDB and fills it with test d
 ## Configuration
 Copy `server/.env.example` to `server/.env`:
 - `MONGO_URI` — MongoDB Atlas connection string
-- `SMTP_*` — email provider (otherwise emails are printed in the server console)
+- `SMTP_*` — email, e.g. Gmail (`smtp.gmail.com`) with an app password; otherwise emails are printed in the server console. Mail to the demo accounts (`@redrive.ps`) is always printed
 - `SHOW_DEV_CODES=true` — OTP codes are shown on screen for testing; set `false` in production
 
 - `STRIPE_SECRET_KEY` — Stripe test key (`sk_test_...`); empty = built-in payment simulation

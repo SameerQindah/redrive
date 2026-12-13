@@ -6,7 +6,7 @@ import { config } from '../config.js';
 let io = null;
 export function setIo(server) { io = server; }
 
-const transporter = config.smtp.host
+const transporter = config.smtp.host && config.smtp.pass
   ? nodemailer.createTransport({
     host: config.smtp.host,
     port: config.smtp.port,
@@ -14,12 +14,16 @@ const transporter = config.smtp.host
   })
   : null;
 
+// The demo accounts' domain (seed.js) does not exist, so mail to it would only bounce back: it goes to the console.
+const isDemoAddress = (email) => /@redrive\.ps$/i.test(email);
+
+// Like sendSms, a failure is logged and not thrown, so it never stops what the user was doing.
 export async function sendEmail(to, subject, text) {
-  if (!transporter) {
+  if (!transporter || isDemoAddress(to)) {
     console.log(`[email -> ${to}] ${subject}: ${text}`);
     return;
   }
-  await transporter.sendMail({ from: config.smtp.from, to, subject, text });
+  try { await transporter.sendMail({ from: config.smtp.from, to, subject, text }); } catch (e) { console.error('[email] not sent:', e.responseCode || e.code || '', e.message); }
 }
 
 // TweetSMS JSON API (Jawwal and Ooredoo): numbers without "+". It always answers HTTP 200; code 999 means accepted.
