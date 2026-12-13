@@ -112,6 +112,9 @@ cd client && npm install && npm run dev     # الموقع على 5173
 6. **الديمو على Render:** `render.yaml` بينشر من فرع `demo`. إذا بدك الديمو يتحدّث، ادمج `main` بـ`demo` وارفعه.
 7. **الريبو الأصلي:** إذا بدكم الشغل على `omarShujaeih/REdrive-`، صاحب الريبو لازم يعطي صلاحية، أو يعمل Pull Request من `abdalrahmantop/REdrive`.
 8. **أشياء صغيرة:** تحذيرات lint بسيطة (ولا خطأ)، وتحذير Mongoose عن خيار `new` القديم بـ`findOneAndUpdate`. ما بتأثر على الشغل.
+9. **جملتين بالتقرير بدهم تعديل بالآخر** (متفقين نعدلهم لما يخلص المشروع)، بملف `system_analysis_design.tex`:
+   - "external services are accessed only through the backend": الخريطة (OpenStreetMap) بيحمّلها المتصفح مباشرة. نفس الفكرة بنقطة Flexibility.
+   - "interactions with external services are performed via HTTPS APIs": الإيميل بيشتغل بـSMTP.
 
 ## 4. نصايح للي بكمّل
 

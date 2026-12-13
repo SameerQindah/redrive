@@ -118,6 +118,7 @@ export default function Checkout() {
                     intentPath="/rentals/payment-intent"
                     intentBody={{ carId, startDate: start, endDate: end }}
                     total={total}
+                    disabled={lockExpired}
                     onConfirmed={async (paymentIntentId) => {
                       const r = await api('/rentals', { method: 'POST', body: { carId, startDate: start, endDate: end, acceptTerms: agree, paymentIntentId } });
                       setRental(r.rental); setStep(3);
