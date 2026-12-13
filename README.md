@@ -25,7 +25,7 @@ Copy `server/.env.example` to `server/.env`:
 - `SHOW_DEV_CODES=true` — OTP codes are shown on screen for testing; set `false` in production
 
 - `STRIPE_SECRET_KEY` — Stripe test key (`sk_test_...`); empty = built-in payment simulation
-- `EASYSENDSMS_API_KEY` (and optional `EASYSENDSMS_FROM`, default `Redrive`) — SMS through EasySendSMS: free trial (15 SMS, no card), reaches Jawwal and Ooredoo, Arabic text supported
+- `TWEETSMS_API_KEY` (and optional `TWEETSMS_SENDER`, default `TweetTEST`) — phone codes by SMS through TweetSMS, a Palestinian company that reaches Jawwal and Ooredoo. A new account can ask for 5 free SMS
 - `TWILIO_VERIFY_SID` (with `TWILIO_ACCOUNT_SID` and `TWILIO_AUTH_TOKEN`) — phone codes through Twilio Verify: free 30-day trial, 40 checks, up to 5 verified numbers. Any other number falls back to the options here
 - `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` — SMS through Twilio instead. With neither, SMS are printed in the console
 

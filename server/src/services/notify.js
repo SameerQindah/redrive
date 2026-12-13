@@ -22,22 +22,22 @@ export async function sendEmail(to, subject, text) {
   await transporter.sendMail({ from: config.smtp.from, to, subject, text });
 }
 
-// EasySendSMS REST API: numbers without "+", type "1" for Unicode (Arabic) text.
-async function sendEasySms(phone, text) {
-  const { apiKey, from, url } = config.easySendSms;
-  const unicode = /[\u0080-\uFFFF]/.test(text);
+// TweetSMS JSON API (Jawwal and Ooredoo): numbers without "+". It always answers HTTP 200; code 999 means accepted.
+async function sendTweetSms(phone, text) {
+  const { apiKey, sender, url } = config.tweetSms;
   const res = await fetch(url, {
     method: 'POST',
-    headers: { apikey: apiKey, 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ from, to: String(phone).replace(/^\+/, ''), text, type: unicode ? '1' : '0' }),
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ api_key: apiKey, sender, message: text, to: String(phone).replace(/^\+/, '') }),
+    signal: AbortSignal.timeout(10000),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || data.status !== 'OK') console.error('[sms] EasySendSMS error', res.status, data.error || '', data.description || '');
+  if (Number(data.code) !== 999) console.error('[sms] TweetSMS error', data.code ?? `HTTP ${res.status}`, data.msg || '');
 }
 
 export async function sendSms(phone, text) {
-  if (config.easySendSms.apiKey) {
-    try { await sendEasySms(phone, text); } catch (e) { console.error('[sms] EasySendSMS failed:', e.message); }
+  if (config.tweetSms.apiKey) {
+    try { await sendTweetSms(phone, text); } catch (e) { console.error('[sms] TweetSMS failed:', e.message); }
     return;
   }
   const { sid, token, from } = config.twilio;

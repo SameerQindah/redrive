@@ -20,12 +20,12 @@ export const config = {
   showDevCodes: process.env.SHOW_DEV_CODES !== 'false',
   stripeSecretKey: process.env.STRIPE_SECRET_KEY || '',
   // Phone codes: Twilio Verify when TWILIO_VERIFY_SID is set (40 free checks in a 30-day trial, verified numbers only).
-  // Other SMS, and codes Verify could not send: EasySendSMS when EASYSENDSMS_API_KEY is set (free trial, reaches Jawwal and Ooredoo), else Twilio,
+  // Other SMS, and codes Verify could not send: TweetSMS when TWEETSMS_API_KEY is set (Palestinian company, reaches Jawwal and Ooredoo), else Twilio,
   // else the message is printed in the console.
-  easySendSms: {
-    apiKey: process.env.EASYSENDSMS_API_KEY,
-    from: process.env.EASYSENDSMS_FROM || 'Redrive', // sender name, up to 11 letters
-    url: process.env.EASYSENDSMS_URL || 'https://restapi.easysendsms.app/v1/rest/sms/send',
+  tweetSms: {
+    apiKey: process.env.TWEETSMS_API_KEY,
+    sender: process.env.TWEETSMS_SENDER || 'TweetTEST', // a sender name that is active in the account
+    url: process.env.TWEETSMS_URL || 'https://tweetsms.ps/api.php/office/sendsms', // changed by tests only
   },
   twilio: {
     sid: process.env.TWILIO_ACCOUNT_SID,
