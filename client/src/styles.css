@@ -152,7 +152,7 @@ textarea.input { height: auto; padding: 12px 16px; min-height: 110px; resize: ve
 .page-back { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin-bottom: 2px; font-size: var(--fs-6); color: var(--muted); }
 .page-back:hover { color: var(--navy); }
 @media (max-width: 960px) {
-  .portal { grid-template-columns: 1fr; }
+  .portal { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .side { z-index: 40; height: auto; overflow: visible; padding: 10px clamp(16px, 4vw, 24px); }
   .side-top { padding: 0; }
   .side-menu-btn { display: inline-grid; }
@@ -899,6 +899,10 @@ input.input[type="date"]::-webkit-date-and-time-value { text-align: start; margi
 /* Stripe card element inside an input frame */
 .stripe-card { display: flex; align-items: center; direction: ltr; }
 .stripe-card > div { width: 100%; }
+.stripe-card.focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+.stripe-card.invalid { border-color: var(--red); }
+.nowrap { white-space: nowrap; }
+.pay-note { display: flex; align-items: center; justify-content: center; gap: 6px; }
 
 /* ============================================================
    Portal pages: stat tiles, lists, charts, tables, master-detail

@@ -51,7 +51,7 @@ export default function Finance() {
                   <tr key={s._id}>
                     <td data-label="الفترة"><b>{monthName(s.period)}</b></td>
                     <td data-label="عدد الحجوزات">{s.count}</td>
-                    <td data-label="العمولة">−{money(s.commission)}</td>
+                    <td data-label="العمولة" className="nowrap">−{money(s.commission)}</td>
                     <td data-label="المبلغ"><b>{money(s.amount)}</b></td>
                     <td data-label="الحالة">{s.status === 'paid' ? <span className="badge status green">انحوّلت {fmtDate(s.paidAt)}</span> : <span className="badge status amber">بانتظار التحويل</span>}</td>
                     <td data-label="رقم المرجع" className="ltr small">{s.reference || '—'}</td>
@@ -81,7 +81,7 @@ export default function Finance() {
                     <td data-label={view === 'daily' ? 'اليوم' : 'الشهر'}><b>{view === 'daily' ? dayLabel(r._id) : monthName(r._id)}</b></td>
                     <td data-label="الحجوزات">{r.n}</td>
                     <td data-label="الإيرادات">{money(r.gross)}</td>
-                    <td data-label="العمولة">−{money(r.fee)}</td>
+                    <td data-label="العمولة" className="nowrap">−{money(r.fee)}</td>
                     <td data-label="الصافي"><b>{money(r.net)}</b></td>
                   </tr>
                 ))}
@@ -102,7 +102,7 @@ export default function Finance() {
                   <td data-label="رقم الحجز" className="ltr">{p.rental?.code}</td>
                   <td data-label="السيارة"><b>{p.rental?.car?.brand} {p.rental?.car?.model}</b></td>
                   <td data-label="المبلغ">{money(p.amount - p.refundAmount)}</td>
-                  <td data-label="العمولة">{p.status === 'held' ? '—' : `−${money(p.commission)}`}</td>
+                  <td data-label="العمولة" className="nowrap">{p.status === 'held' ? '—' : `−${money(p.commission)}`}</td>
                   <td data-label="الصافي"><b>{p.status === 'held' ? '—' : money(p.transferAmount)}</b></td>
                   <td data-label="المستحقات" className="small">{payoutBadge(p, settlements)}</td>
                 </tr>

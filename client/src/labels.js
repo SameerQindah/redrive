@@ -57,7 +57,11 @@ export const DOC_LABEL = {
   companyLicense: 'رخصة مزاولة المهنة', registration: 'رخصة المركبة', insurance: 'التأمين الشامل',
 };
 
-export const money = (n) => `₪${Math.round(Number(n || 0)).toLocaleString('en-US')}`;
+// Whole amounts without decimals; fees and payouts with agorot show them (₪2,780.10), so what is shown is what is paid.
+export const money = (n) => {
+  const v = Math.round(Number(n || 0) * 100) / 100;
+  return `₪${v.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2 })}`;
+};
 export const carName = (c) => (c ? `${c.brand} ${c.model} ${c.year || ''}`.trim() : '');
 export const fmtDate = (d) => new Date(d).toLocaleDateString('ar-JO-u-nu-latn', { weekday: 'short', day: 'numeric', month: 'long' });
 export const fmtDateTime = (d) => `${fmtDate(d)} · ${new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;

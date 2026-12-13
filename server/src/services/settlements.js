@@ -52,7 +52,7 @@ export async function markSettlementPaid(settlement, { reference, admin, iban })
   await notify(settlement.company, {
     type: 'payment', link: '/company/finance',
     title: `تحوّلت مستحقات ${settlement.period}`,
-    body: `₪${settlement.amount} انحوّلوا لحسابك${iban ? ` (${iban})` : ''}. رقم المرجع: ${reference}.`,
+    body: `₪${Number.isInteger(settlement.amount) ? settlement.amount : settlement.amount.toFixed(2)} انحوّلوا لحسابك${iban ? ` (${iban})` : ''}. رقم المرجع: ${reference}.`,
   });
   return settlement;
 }
