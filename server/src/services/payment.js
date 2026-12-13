@@ -15,13 +15,15 @@ const BOOKING = { kind: { $nin: ['extension', 'late_fee'] } };
 
 // Step 1 (Stripe only): create a PaymentIntent that the browser confirms with the card form.
 // The metadata ties it to the renter, the car and the booking; charge() checks them again before accepting it.
-export async function createPaymentIntent({ amount, renterId, carId, metadata = {} }) {
+export async function createPaymentIntent({ amount, renterId, carId, description, metadata = {} }) {
   if (!stripe) return { mode: 'sim', amount };
   const extra = Object.fromEntries(Object.entries(metadata).map(([k, v]) => [k, String(v)]));
   const intent = await stripe.paymentIntents.create({
     amount: agorot(amount),
     currency: 'ils',
-    payment_method_types: ['card'],
+    description, // what the payment list in the Stripe dashboard shows
+    // Methods come from the Stripe dashboard; none that leaves our page, since the form only takes a card.
+    automatic_payment_methods: { enabled: true, allow_redirects: 'never' },
     metadata: { renterId: String(renterId), carId: String(carId), ...extra },
   });
   return { mode: 'stripe', clientSecret: intent.client_secret, paymentIntentId: intent.id, amount };

@@ -89,6 +89,7 @@ router.post('/payment-intent', requireRole('renter'), requireVerified, wrap(asyn
   assertLock(car, req.user);
   res.json(await createPaymentIntent({
     amount: days * car.dailyPrice, renterId: req.user._id, carId: car._id,
+    description: `Redrive: ${car.brand} ${car.model} ${car.year}, ${days} day(s)`,
     metadata: { kind: 'booking', startDate: start.toISOString(), endDate: end.toISOString() },
   }));
 }));
