@@ -45,6 +45,7 @@ async function issueCode(user, channel, { limit = true, to } = {}) {
       sends: [...recent, new Date(now)],
       purgeAt: new Date(now + HOUR),
       target: to,
+      attempts: 0,
     },
     { upsert: true },
   );
@@ -56,20 +57,35 @@ async function issueCode(user, channel, { limit = true, to } = {}) {
   return config.showDevCodes ? code : undefined;
 }
 
+const clearCode = (id) => VerificationCode.updateOne({ _id: id }, { $unset: { codeHash: 1, byTwilio: 1, expiresAt: 1, target: 1 }, $set: { attempts: 0 } });
+
 // A code works once: it is cleared on success, and the send history stays for the hourly limit.
+// It also allows only maxCodeAttempts wrong tries, then it is cancelled and a new one must be requested,
+// so nobody can try all the 6-digit codes (a password reset needs no login).
 async function checkCode(user, channel, code) {
   const vc = await VerificationCode.findOne({ user: user._id, channel });
   const live = (vc?.codeHash || vc?.byTwilio) && vc.expiresAt > new Date();
+  if (!live) throw httpError(400, 'الكود غلط أو انتهت صلاحيته');
+  // The try is counted before the code is checked, so many tries sent at once cannot pass the limit.
+  const counted = await VerificationCode.findOneAndUpdate(
+    { _id: vc._id, codeHash: vc.codeHash, attempts: { $lt: rules.maxCodeAttempts } },
+    { $inc: { attempts: 1 } },
+    { returnDocument: 'after' },
+  );
+  const cancelled = `دخلت كود غلط ${rules.maxCodeAttempts} مرات، فانلغى الكود. اطلب كود جديد`;
+  if (!counted) throw httpError(400, cancelled);
   const typed = String(code || '').trim();
-  const right = live && (vc.byTwilio ? await phoneCodeIsRight(vc.target || user.phone, typed) : await bcrypt.compare(typed, vc.codeHash));
-  if (!right) throw httpError(400, 'الكود غلط أو انتهت صلاحيته');
-  const { target } = vc;
-  vc.codeHash = undefined;
-  vc.byTwilio = undefined;
-  vc.expiresAt = undefined;
-  vc.target = undefined;
-  await vc.save();
-  return target;
+  const right = vc.byTwilio ? await phoneCodeIsRight(vc.target || user.phone, typed) : await bcrypt.compare(typed, vc.codeHash);
+  if (!right) {
+    const left = rules.maxCodeAttempts - counted.attempts;
+    if (left <= 0) {
+      await clearCode(vc._id);
+      throw httpError(400, cancelled);
+    }
+    throw httpError(400, `الكود غلط. ضايلّك ${left} ${left === 1 ? 'محاولة' : 'محاولات'}`);
+  }
+  await clearCode(vc._id);
+  return vc.target;
 }
 
 router.post('/register', wrap(async (req, res) => {

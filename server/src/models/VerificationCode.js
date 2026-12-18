@@ -10,6 +10,7 @@ const verificationCodeSchema = new mongoose.Schema({
   byTwilio: Boolean, // Twilio Verify holds the code, so there is no codeHash
   target: String,
   expiresAt: Date,
+  attempts: { type: Number, default: 0 }, // wrong tries on the live code; it is cancelled at rules.maxCodeAttempts
   sends: [Date],
   purgeAt: { type: Date, required: true },
 });

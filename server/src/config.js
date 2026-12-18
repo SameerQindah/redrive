@@ -71,6 +71,7 @@ export const rules = {
   resetMinutes: 15, // password reset codes
   resendCooldownSeconds: 60, // wait between two codes on the same channel
   maxCodesPerHour: 5, // codes sent per channel per hour
+  maxCodeAttempts: 5, // wrong tries before a code is cancelled, so a 6-digit code cannot be guessed
   sessionHours: 24, // JWT lifetime
 
   rentalGapHours: 2, // free time kept between two rentals of the same car
