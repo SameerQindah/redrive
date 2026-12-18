@@ -155,7 +155,7 @@ router.get('/:id', wrap(async (req, res) => {
     populateAll(Rental.findById(rental._id)).lean(),
     Payment.find({ rental: rental._id }).sort('createdAt').lean(),
   ]);
-  const payment = payments.find((p) => !['extension', 'late_fee'].includes(p.kind)) || null;
+  const payment = payments[0] || null;
   const terms = ['pending', 'confirmed'].includes(full.status) ? cancellationTerms(rental) : null;
   res.json({ rental: full, payment, cancellation: terms, commissionRate: rules.commissionRate });
 }));

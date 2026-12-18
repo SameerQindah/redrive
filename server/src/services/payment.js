@@ -17,10 +17,6 @@ const site = crypto.createHash('sha256')
 const round = (n) => Math.round(n * 100) / 100;
 const agorot = (ils) => Math.round(ils * 100);
 
-// The booking payment of a rental (older payments have no `kind`, so they count as bookings;
-// extension and late-fee payments only exist in databases from before those features were removed).
-const BOOKING = { kind: { $nin: ['extension', 'late_fee'] } };
-
 // Step 1 (Stripe only): create a PaymentIntent that the browser confirms with the card form.
 // The metadata ties it to the renter, the car and the booking; charge() checks them again before accepting it.
 export async function createPaymentIntent({ amount, renterId, carId, description, metadata = {} }) {
@@ -100,7 +96,7 @@ export async function holdPayment({ rental, card, paymentIntentId }) {
   const ref = await charge({ amount: rental.total, renterId: rental.renter, carId: rental.car, card, paymentIntentId, expect: { kind: 'booking' } });
   return Payment.create({
     rental: rental._id, renter: rental.renter, company: rental.company,
-    kind: 'booking', amount: rental.total, gatewayRef: ref, status: 'held',
+    amount: rental.total, gatewayRef: ref, status: 'held',
   });
 }
 
@@ -145,12 +141,12 @@ const orLater = async (p, action) => {
 };
 
 export async function refundFull(rentalId) {
-  const p = await Payment.findOne({ rental: rentalId, status: 'held', ...BOOKING });
+  const p = await Payment.findOne({ rental: rentalId, status: 'held' });
   return p && orLater(p, refundPayment);
 }
 
 export async function transferToCompany(rentalId, share = 1) {
-  const p = await Payment.findOne({ rental: rentalId, status: 'held', ...BOOKING });
+  const p = await Payment.findOne({ rental: rentalId, status: 'held' });
   return p && orLater(p, (x) => settle(x, share));
 }
 
@@ -159,7 +155,7 @@ export async function transferToCompany(rentalId, share = 1) {
 // Payments still held although their rental is over (Stripe was down, or the server stopped in between):
 // do the refund or the release again. Waits 2 minutes so it never runs beside the request itself.
 export async function finishPayments(now = new Date()) {
-  const held = await Payment.find({ status: 'held', updatedAt: { $lt: new Date(now - 2 * 60000) }, ...BOOKING });
+  const held = await Payment.find({ status: 'held', updatedAt: { $lt: new Date(now - 2 * 60000) } });
   const rentals = await Rental.find({
     _id: { $in: held.map((p) => p.rental) },
     status: { $nin: ['pending', 'confirmed'] },
@@ -200,5 +196,5 @@ export async function refundOrphans(now = new Date()) {
 }
 
 export function bookingPayment(rentalId) {
-  return Payment.findOne({ rental: rentalId, ...BOOKING });
+  return Payment.findOne({ rental: rentalId });
 }

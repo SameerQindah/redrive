@@ -83,8 +83,7 @@ io.on('connection', (socket) => socket.join(String(socket.userId)));
 setIo(io);
 
 const inMemory = await connectDb();
-// Payments used to be unique per rental; extensions and late fees add more per rental,
-// so drop the old unique index on existing databases (Atlas) and create the new ones.
+// Keep the payment indexes of existing databases (Atlas) in step with the model.
 await Payment.syncIndexes().catch((err) => console.error('[db] payment indexes:', err.message));
 // Codes moved from one TTL on expiresAt to a purge time that keeps the hourly send history.
 await VerificationCode.syncIndexes().catch((err) => console.error('[db] code indexes:', err.message));
