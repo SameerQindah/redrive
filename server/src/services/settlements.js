@@ -34,7 +34,7 @@ export async function createMonthlySettlements(now = new Date()) {
     const s = await Settlement.findOneAndUpdate( // eslint-disable-line no-await-in-loop
       { company, period, status: 'pending' },
       { $inc: { amount, commission, count: list.length } },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: 'after' },
     );
     s.amount = round(s.amount); s.commission = round(s.commission);
     await s.save(); // eslint-disable-line no-await-in-loop
