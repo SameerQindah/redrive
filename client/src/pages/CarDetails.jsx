@@ -46,7 +46,7 @@ export default function CarDetails() {
 
   if (loading) return <Loading lines={5} />;
   if (error) return <main className="container page-body"><ErrorBox error={error} /></main>;
-  const { car, bookings, reviews, companyTrips, lockedByOther } = data;
+  const { car, bookings, reviews, companyTrips, held = [] } = data;
   // The company has 3 working hours to answer, so pick-up starts after that deadline.
   const earliest = data.earliestPickup ? new Date(data.earliestPickup) : new Date();
   const isFav = fav ?? data.favorite;
@@ -65,6 +65,9 @@ export default function CarDetails() {
   const returnAt = end && et ? new Date(`${end}T${et}:00`) : null;
   const tooSoon = pickupAt && pickupAt < earliest;
   const days = pickupAt && returnAt && returnAt > pickupAt && !tooSoon ? countDays(pickupAt, returnAt) : 0;
+  // Another renter is paying for a period that clashes with the selected one (SR-11.7); other periods stay open.
+  const gapMs = (policies.rentalGapHours ?? 2) * 3600000;
+  const heldClash = days > 0 && held.some((h) => pickupAt < new Date(new Date(h.end).getTime() + gapMs) && returnAt > new Date(new Date(h.start).getTime() - gapMs));
   const photos = car.photos.slice(0, 6);
 
   const pick = (k) => {
@@ -232,7 +235,7 @@ export default function CarDetails() {
               {start && !startSlots.length && <div className="alert amber small">{slotsForDay(car.company, start).length ? `ما في ساعات استلام متاحة هاليوم (أبكر استلام ${fmtDateTime(earliest)}).` : `الفرع مسكّر يوم ${dayName(start)}.`} اختار يوم استلام ثاني.</div>}
               {end && !endSlots.length && <div className="alert amber small">الفرع مسكّر يوم {dayName(end)}. اختار يوم تسليم ثاني.</div>}
               {tooSoon && <div className="alert amber small">أبكر وقت استلام {fmtDateTime(earliest)}.</div>}
-              {lockedByOther && <div className="alert amber small">في حدا ثاني عم يكمّل حجز هالسيارة هلأ. جرّب كمان شوي.</div>}
+              {heldClash && <div className="alert amber small">في حدا ثاني عم يكمّل حجز هالسيارة بهاي الفترة. اختار فترة ثانية أو جرّب كمان شوي.</div>}
               <span className="muted small">أبكر استلام: {fmtDateTime(earliest)} (بعد مهلة رد الشركة).</span>
               {days > 0 && (
                 <>
@@ -242,7 +245,7 @@ export default function CarDetails() {
                 </>
               )}
               {canBook ? (
-                <button type="button" className="btn lg block" disabled={!days || lockedByOther} onClick={() => navigate(`/checkout/${car._id}?start=${start}T${st}&end=${end}T${et}`)}>اطلب الحجز</button>
+                <button type="button" className="btn lg block" disabled={!days || heldClash} onClick={() => navigate(`/checkout/${car._id}?start=${start}T${st}&end=${end}T${et}`)}>اطلب الحجز</button>
               ) : <div className="alert">الحجز متاح لحسابات المستأجرين بس.</div>}
               {!end && <span className="muted small">اختار يوم التسليم من التقويم عشان نحسبلك المجموع.</span>}
               <ul className="note-list">

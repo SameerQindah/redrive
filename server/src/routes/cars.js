@@ -12,6 +12,7 @@ import { closedReason, addWorkingHours } from '../services/hours.js';
 import { rules } from '../config.js';
 import { estimatePrice } from '../services/price.js';
 import { notifyAdmins } from '../services/notify.js';
+import { otherLockClash, heldByOthers } from '../services/rentalActions.js';
 
 const router = Router();
 const companyFields = 'name ratingAvg ratingCount company.address company.location company.hours city status';
@@ -41,8 +42,6 @@ export async function searchCars(query, extra = {}, userId = null) {
   if (minYear) filter.year = { $gte: Number(minYear) };
   if (minPrice || maxPrice) filter.dailyPrice = { ...(minPrice && { $gte: Number(minPrice) }), ...(maxPrice && { $lte: Number(maxPrice) }) };
   if (q) filter.$or = [{ brand: new RegExp(escapeRe(q), 'i') }, { model: new RegExp(escapeRe(q), 'i') }];
-  // A car held by another renter at checkout is not shown (SR-08.2).
-  filter.$and = [{ $or: [{ lockExpiresAt: null }, { lockExpiresAt: { $lte: new Date() } }, ...(userId ? [{ lockedBy: userId }] : [])] }];
 
   let s; let e;
   if (start && end) {
@@ -52,6 +51,8 @@ export async function searchCars(query, extra = {}, userId = null) {
     filter.availableTo = { $gte: new Date(e.getTime() - 86400000) };
     const busy = await Rental.distinct('car', clashQuery(s, e));
     filter._id = { $nin: busy };
+    // A car whose period is held by another renter at checkout is not shown for that period (SR-08.2, SR-11.7).
+    filter.locks = { $not: { $elemMatch: otherLockClash(userId, s, e) } };
   }
   let cars = await Car.find(filter).populate('company', companyFields).lean();
   cars = cars.filter((c) => c.company?.status === 'verified');
@@ -73,7 +74,7 @@ export async function searchCars(query, extra = {}, userId = null) {
     newest: (a, b) => b.createdAt - a.createdAt,
   };
   cars.sort(sorters[sort] || ((a, b) => (b.ratingAvg * 10 - b.dailyPrice / 50) - (a.ratingAvg * 10 - a.dailyPrice / 50)));
-  cars.forEach((c) => { delete c.documents; delete c.plateNumber; delete c.plateKey; delete c.geo; delete c.lockedBy; delete c.lockExpiresAt; });
+  cars.forEach((c) => { delete c.documents; delete c.plateNumber; delete c.plateKey; delete c.geo; delete c.locks; });
   return cars;
 }
 
@@ -119,7 +120,7 @@ router.get('/mine', auth, requireRole('company'), wrap(async (req, res) => {
 }));
 
 router.get('/favorites', auth, wrap(async (req, res) => {
-  const user = await User.findById(req.user._id).populate({ path: 'favorites', match: { status: 'available' }, select: '-documents -plateNumber -plateKey -geo -lockedBy -lockExpiresAt', populate: { path: 'company', select: 'name' } });
+  const user = await User.findById(req.user._id).populate({ path: 'favorites', match: { status: 'available' }, select: '-documents -plateNumber -plateKey -geo -locks', populate: { path: 'company', select: 'name' } });
   res.json({ cars: user.favorites });
 }));
 
@@ -140,7 +141,7 @@ router.get('/company/:companyId', wrap(async (req, res) => {
     .select('name city company.address company.phone company.description company.location company.hours ratingAvg ratingCount createdAt').lean();
   if (!company) throw httpError(404, 'الشركة مش موجودة');
   const [cars, reviews, trips] = await Promise.all([
-    Car.find({ company: company._id, status: 'available' }).select('-documents -plateNumber -plateKey -geo -lockedBy -lockExpiresAt').lean(),
+    Car.find({ company: company._id, status: 'available' }).select('-documents -plateNumber -plateKey -geo -locks').lean(),
     Review.find({ targetUser: company._id, targetType: 'company' }).populate('author', 'name').sort('-createdAt').limit(20).lean(),
     Rental.countDocuments({ company: company._id, status: 'completed' }),
   ]);
@@ -158,12 +159,12 @@ router.get('/:id', optionalAuth, wrap(async (req, res) => {
     Review.find({ car: car._id, targetType: 'car' }).populate('author', 'name').sort('-createdAt').lean(),
     Rental.countDocuments({ company: car.company._id, status: 'completed' }),
   ]);
-  const lockedByOther = car.lockExpiresAt > new Date() && String(car.lockedBy) !== String(req.user?._id || '');
-  delete car.plateKey; delete car.geo; delete car.lockedBy; delete car.lockExpiresAt;
+  const held = heldByOthers(car, req.user?._id);
+  delete car.plateKey; delete car.geo; delete car.locks;
   if (!isOwner && !isAdmin) { delete car.documents; delete car.plateNumber; } else car.documents = car.documents.map((d) => ({ ...d, url: signedFileUrl(d.url) }));
   const favorite = req.user?.favorites?.some((f) => String(f) === String(car._id)) || false;
   // Pick-up can't be before the company's 3-working-hour answer deadline.
-  res.json({ car, bookings, reviews, companyTrips, favorite, lockedByOther, earliestPickup: addWorkingHours(car.company, new Date(), rules.responseHours) });
+  res.json({ car, bookings, reviews, companyTrips, favorite, held, earliestPickup: addWorkingHours(car.company, new Date(), rules.responseHours) });
 }));
 
 

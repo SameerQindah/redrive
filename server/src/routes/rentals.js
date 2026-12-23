@@ -61,12 +61,12 @@ async function loadBookableCar({ carId, startDate, endDate }) {
   return { car, start, end, days: countDays(start, end), respondBy };
 }
 
-const LOCKED = 'في حدا ثاني عم يحجز هالسيارة هلأ. جرّب كمان شوي.';
+const LOCKED = 'في حدا ثاني عم يحجز هالسيارة بهاي الفترة. اختار فترة ثانية أو جرّب كمان شوي.';
 
-// Renter opens the checkout: the car is held for them for 30 minutes (one car per renter).
+// Renter opens the checkout: the selected period is held for them for 30 minutes (SR-11.7, one lock per renter SR-11.8).
 router.post('/lock', requireRole('renter'), requireVerified, wrap(async (req, res) => {
-  const { car } = await loadBookableCar(req.body);
-  const lockExpiresAt = await lockCar(car._id, req.user._id);
+  const { car, start, end } = await loadBookableCar(req.body);
+  const lockExpiresAt = await lockCar(car._id, req.user._id, start, end);
   if (!lockExpiresAt) throw httpError(409, LOCKED);
   res.json({ lockExpiresAt, minutes: rules.checkoutLockMinutes });
 }));
@@ -76,8 +76,8 @@ router.delete('/lock/:carId', requireRole('renter'), wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-const assertLock = (car, user) => {
-  if (!holdsLock(car, user._id)) throw httpError(409, `انتهت مهلة الحجز (${rules.checkoutLockMinutes} دقيقة) أو السيارة محجوزة لحدا ثاني. ارجع لصفحة السيارة وابدأ من جديد.`);
+const assertLock = (car, user, start, end) => {
+  if (!holdsLock(car, user._id, start, end)) throw httpError(409, `انتهت مهلة الحجز (${rules.checkoutLockMinutes} دقيقة) أو السيارة محجوزة لحدا ثاني. ارجع لصفحة السيارة وابدأ من جديد.`);
 };
 
 // Unique booking number: RD-<year>-<6 random digits>.
@@ -86,7 +86,7 @@ const newCode = () => `RD-${String(new Date().getFullYear()).slice(2)}-${String(
 // Renter: start the payment (Stripe returns a client secret; sandbox mode needs nothing)
 router.post('/payment-intent', requireRole('renter'), requireVerified, wrap(async (req, res) => {
   const { car, start, end, days } = await loadBookableCar(req.body);
-  assertLock(car, req.user);
+  assertLock(car, req.user, start, end);
   res.json(await createPaymentIntent({
     amount: days * car.dailyPrice, renterId: req.user._id, carId: car._id,
     description: `Redrive: ${car.brand} ${car.model} ${car.year}, ${days} day(s)`,
@@ -112,7 +112,7 @@ router.post('/', requireRole('renter'), requireVerified, wrap(refundIfRefused(as
   const { card, paymentIntentId, acceptTerms } = req.body;
   if (!acceptTerms) throw httpError(400, 'لازم توافق على شروط الإيجار');
   const { car, start, end, days, respondBy } = await loadBookableCar(req.body);
-  assertLock(car, req.user);
+  assertLock(car, req.user, start, end);
   const rental = new Rental({
     code: newCode(),
     renter: req.user._id, company: car.company._id, car: car._id,

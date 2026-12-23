@@ -1,8 +1,10 @@
+import mongoose from 'mongoose';
 import Rental from '../models/Rental.js';
 import Car from '../models/Car.js';
 import { refundFull, transferToCompany } from './payment.js';
 import { notify } from './notify.js';
 import { rules } from '../config.js';
+import { GAP_MS } from './availability.js';
 
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
@@ -67,25 +69,47 @@ export async function cancelByRenter(rental) {
   return terms;
 }
 
-// ---- Checkout lock: a car is held for one renter for 30 minutes while they pay ----
+// ---- Checkout lock: the selected period of a car is held for one renter for 30 minutes while they pay ----
+// (SR-11.7, SR-11.8, SR-11.9). Other periods of the same car stay open to other renters.
 
-const lockFree = (renterId, now) => ({ $or: [{ lockExpiresAt: null }, { lockExpiresAt: { $lte: now } }, { lockedBy: renterId }] });
+// A live lock of another renter on a period that clashes with [start, end), with the gap kept between rentals.
+export const otherLockClash = (renterId, start, end, now = new Date()) => ({
+  ...(renterId ? { renter: { $ne: renterId } } : {}),
+  expiresAt: { $gt: now },
+  start: { $lt: new Date(end.getTime() + GAP_MS) },
+  end: { $gt: new Date(start.getTime() - GAP_MS) },
+});
 
-// Atomically takes (or renews) the hold on a car. Any other car the renter held is released first,
-// so a renter holds one car at a time. Returns the expiry, or null when someone else holds the car.
-export async function lockCar(carId, renterId) {
+// Takes (or renews) the renter's hold on [start, end) of a car. The check and the hold are one atomic update,
+// so two renters can't hold clashing periods. Only once the new hold is taken, every other lock of the renter
+// is released, so a renter holds one lock at a time and a refused try keeps the lock they had.
+// Returns the expiry, or null when another renter holds a clashing period.
+export async function lockCar(carId, renterId, start, end) {
   const now = new Date();
-  await Car.updateMany({ lockedBy: renterId, _id: { $ne: carId } }, { $unset: { lockedBy: 1, lockExpiresAt: 1 } });
-  const lockExpiresAt = new Date(now.getTime() + rules.checkoutLockMinutes * 60000);
-  const car = await Car.findOneAndUpdate({ _id: carId, ...lockFree(renterId, now) }, { lockedBy: renterId, lockExpiresAt }, { new: true });
-  return car ? lockExpiresAt : null;
+  await Car.updateOne({ _id: carId }, { $pull: { locks: { expiresAt: { $lte: now } } } });
+  const expiresAt = new Date(now.getTime() + rules.checkoutLockMinutes * 60000);
+  const lockId = new mongoose.Types.ObjectId();
+  const car = await Car.findOneAndUpdate(
+    { _id: carId, locks: { $not: { $elemMatch: otherLockClash(renterId, start, end, now) } } },
+    { $push: { locks: { _id: lockId, renter: renterId, start, end, expiresAt } } },
+    { returnDocument: 'after' },
+  );
+  if (!car) return null;
+  await Car.updateMany({ 'locks.renter': renterId }, { $pull: { locks: { renter: renterId, _id: { $ne: lockId } } } });
+  return expiresAt;
 }
 
-export const holdsLock = (car, renterId, now = new Date()) => String(car.lockedBy) === String(renterId) && car.lockExpiresAt > now;
-export const lockedByOther = (car, renterId, now = new Date()) => car.lockExpiresAt > now && String(car.lockedBy) !== String(renterId || '');
+// The renter holds a live lock on exactly this period.
+export const holdsLock = (car, renterId, start, end, now = new Date()) => (car.locks || []).some((l) => String(l.renter) === String(renterId)
+  && l.expiresAt > now && l.start.getTime() === start.getTime() && l.end.getTime() === end.getTime());
+
+// Periods held by other renters right now (no renter ids), for the car page.
+export const heldByOthers = (car, renterId, now = new Date()) => (car.locks || [])
+  .filter((l) => l.expiresAt > now && String(l.renter) !== String(renterId || ''))
+  .map((l) => ({ start: l.start, end: l.end }));
 
 export function releaseLock(carId, renterId) {
-  return Car.updateOne({ _id: carId, lockedBy: renterId }, { $unset: { lockedBy: 1, lockExpiresAt: 1 } });
+  return Car.updateOne({ _id: carId }, { $pull: { locks: { renter: renterId } } });
 }
 
 // ---- Jobs run every minute by the scheduler ----
@@ -96,8 +120,10 @@ export async function expirePendingRentals(now = new Date()) {
   return expired.length;
 }
 
-export function clearExpiredLocks(now = new Date()) {
-  return Car.updateMany({ lockExpiresAt: { $lte: now } }, { $unset: { lockedBy: 1, lockExpiresAt: 1 } });
+export async function clearExpiredLocks(now = new Date()) {
+  // The whole-car lock of older versions (lockedBy, lockExpiresAt) is no longer used: drop it.
+  await Car.collection.updateMany({ lockExpiresAt: { $exists: true } }, { $unset: { lockedBy: '', lockExpiresAt: '' } });
+  return Car.updateMany({ 'locks.expiresAt': { $lte: now } }, { $pull: { locks: { expiresAt: { $lte: now } } } });
 }
 
 // Confirmed rentals whose period ended without a pick-up: the company keeps 100% minus commission.
