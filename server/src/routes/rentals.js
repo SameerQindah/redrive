@@ -77,7 +77,7 @@ router.delete('/lock/:carId', requireRole('renter'), wrap(async (req, res) => {
 }));
 
 const assertLock = (car, user, start, end) => {
-  if (!holdsLock(car, user._id, start, end)) throw httpError(409, `انتهت مهلة الحجز (${rules.checkoutLockMinutes} دقيقة) أو السيارة محجوزة لحدا ثاني. ارجع لصفحة السيارة وابدأ من جديد.`);
+  if (!holdsLock(car, user._id, start, end)) throw httpError(409, `انتهت مهلة الحجز (${rules.checkoutLockMinutes} دقيقة) أو الفترة محجوزة لحدا ثاني. ارجع لصفحة السيارة وابدأ من جديد.`);
 };
 
 // Unique booking number: RD-<year>-<6 random digits>.

@@ -49,7 +49,7 @@ How renting works:
 - Sign up as a renter, verify phone (SMS code) and email, upload national ID and driving licence; the admin reviews documents. Companies upload their commercial register and licence.
 - Search by city, near me on the map (${p.nearbyKm} km), dates and times, price, transmission, fuel, brand, model, seats.
 - Pick dates and times within the branch opening hours. Each started 24 hours counts as one day; total = daily price x days.
-- At checkout the car is held for you for ${p.checkoutLockMinutes} minutes. You pay the full amount online; the platform holds it until the company answers.
+- At checkout the period you picked is held for you for ${p.checkoutLockMinutes} minutes; other periods of the car stay open to other renters, and you can hold one period at a time. You pay the full amount online; the platform holds it until the company answers.
 - The company has ${p.responseHours} working hours to accept or reject. If it rejects or does not answer, the full amount is refunded.
 - Cars need a ${p.rentalGapHours}-hour gap between rentals.
 - Pick up and return at the company branch; the rental contract is signed there with the company. Bring your ID and licence.
